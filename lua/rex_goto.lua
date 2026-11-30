@@ -5,16 +5,45 @@ local M = {}
 -- module path gives a usable root: a relative one would resolve against the new pane's directory.
 local default_root = (debug.getinfo(1, "S").source or ""):match("^@(/.*)/lua/[^/]*$")
 
+-- The pane, and so the script, may run on another host: a remote session's panes run on its own machine, where
+-- this checkout's path means nothing. So the script travels as text, and this launcher, run with python -c,
+-- caches it on the pane's host by content (under XDG_CACHE_HOME or ~/.cache) and runs it from there.
+-- argv: the script's name and text, then --, then the script's arguments.
+local launcher = [=[
+import hashlib, os, sys
+args = sys.argv[1:]
+split = args.index("--")
+files, args = [os.fsencode(arg) for arg in args[:split]], args[split + 1 :]
+cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+directory = os.path.join(os.fsencode(cache), b"rex-goto", hashlib.sha256(b"\0".join(files)).hexdigest()[:16].encode())
+os.makedirs(directory, exist_ok=True)
+for name, text in zip(files[::2], files[1::2]):
+    path = os.path.join(directory, name)
+    if not os.path.isfile(path):
+        temp = path + b".%d" % os.getpid()
+        with open(temp, "wb") as file:
+            file.write(text)
+        os.replace(temp, path)
+os.execv(sys.executable, [sys.executable, os.path.join(directory, files[0]), *args])
+]=]
+M.launcher = launcher
+
+local function read(path)
+  local file, err = io.open(path, "rb")
+  if not file then
+    error("rex-goto: can't read " .. path .. " (" .. tostring(err) .. "); is root the checkout directory?", 0)
+  end
+  local text = file:read("*a")
+  file:close()
+  return text
+end
+
 -- Options that only the Lua side reads; the rest become the script's long flags (_ becomes -), lists joined by commas.
 local lua_only = { action = true, python = true, bounds = true, root = true }
 
 -- The client is the app that shows the chosen pane's session when the picker goes to it.
-local function command_for(opts, ctx)
-  local root = opts.root or default_root
-  if not root then
-    error("rex-goto: pass root, the checkout directory, to setup", 0)
-  end
-  local command = { opts.python or "python3", root .. "/rex_goto.py" }
+local function script_args(opts, ctx)
+  local command = {}
   local names = {}
   for name in pairs(opts) do
     if not lua_only[name] then
@@ -41,6 +70,26 @@ local function command_for(opts, ctx)
   end
   table.insert(command, ctx.session_id)
   table.insert(command, ctx.block_id)
+  return command
+end
+M.script_args = script_args
+
+-- python -c launcher rex_goto.py <text> -- <args>. Without io, the script runs from root on the pane's host.
+local function command_for(opts, ctx)
+  local root = opts.root or default_root
+  if not root then
+    error("rex-goto: pass root, the checkout directory, to setup", 0)
+  end
+  local python = opts.python or "python3"
+  local command
+  if io and io.open then
+    command = { python, "-c", launcher, "rex_goto.py", read(root .. "/rex_goto.py"), "--" }
+  else
+    command = { python, root .. "/rex_goto.py" }
+  end
+  for _, arg in ipairs(script_args(opts, ctx)) do
+    table.insert(command, arg)
+  end
   return command
 end
 M.command_for = command_for
