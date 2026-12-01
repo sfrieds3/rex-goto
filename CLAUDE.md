@@ -20,6 +20,7 @@ Fuzzy search over every Rex pane's scrollback and agent transcript. See `README.
 - The picker's state starts from `initial_state`; `read_state` fills in keys an older state file lacks.
 - Proximity is `BLOCK, WINDOW, SESSION, HOST, OTHER`: `HOST` is the rest of the local server, `OTHER` another server's panes. The host scope is only in the Ctrl-R cycle (`state["scopes"]`) when another server is searched.
 - Every `rex` call takes `server`, a host's label for `-S`, empty for the local server. A pane on another server carries it; its agent isn't looked up, and a server that fails is skipped, but the local one still raises.
+- The pane may run on another host (a remote session), where `root` doesn't exist. So `command_for` reads `rex_goto.py` from `root` and passes the text to `launcher` (`python -c`), which caches it by content on the pane's host and runs it. Keep the script working from any directory, and ship any file it reads from beside itself the same way.
 - Pinned `sessions` and `windows` filter in `terminal_blocks`, so pinned-out panes are never collected. Lua joins list options with commas.
 - Agent detection follows Agentmux's `processAgent` and `blockAgent` (`agentmux/src/rex.mjs` in the dotfiles); keep them in step.
 - Transcript matching is a best guess: an explicit conversation on the command line, else the agent's directory and start time. Don't read other programs' state to do it.
