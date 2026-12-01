@@ -35,7 +35,7 @@ Fuzzy-search every pane in [Rex](https://www.superlogical.com/rex) at once. rex-
 ## Requirements
 
 - Rex with Lua configuration (`~/.config/rex/init.lua`)
-- Python 3.10 or newer (standard library only)
+- Python 3.9 or newer (standard library only)
 - [fzf](https://github.com/junegunn/fzf) 0.63 or newer (for `change-nth`, `print` and the footer) and `rex` on the pane's `PATH` (Rex adds `rex` to the panes it starts)
 
 ## Install
@@ -60,7 +60,7 @@ Then run `rex config reload`. The action also shows up in the command palette as
 
 ### Remote sessions
 
-The action works in a remote session too, where the pane runs on another machine. The module reads `rex_goto.py` from `root` on the machine running your config, and passes the text in the pane's command; a small launcher saves it under `~/.cache/rex-goto` (or `$XDG_CACHE_HOME/rex-goto`) on the pane's machine, one directory per version, and runs it from there. Nothing needs to be installed at the same path there, but that machine needs Python 3.10 or newer and fzf, with `rex` on the pane's `PATH`.
+The action works in a remote session too, where the pane runs on another machine. The module reads `rex_goto.py` from `root` on the machine running your config, and passes the text in the pane's command; a small launcher saves it under `~/.cache/rex-goto` (or `$XDG_CACHE_HOME/rex-goto`) on the pane's machine, one directory per version, and runs it from there. Nothing needs to be installed at the same path there, but that machine needs Python 3.9 or newer and fzf, with `rex` on the pane's `PATH`.
 
 ## Usage
 

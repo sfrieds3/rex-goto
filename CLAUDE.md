@@ -4,7 +4,7 @@ Fuzzy search over every Rex pane's scrollback and agent transcript. See `README.
 
 ## Layout
 
-- `rex_goto.py`: everything but the action. Rex over the `rex` CLI (`terminal_blocks`, `scrollback`, `go_to`), agent detection (`process_agent`, `block_agent`, `resumed_id`), transcript matching and rendering (`assign_transcripts`, `render`), buffers and rows (`build`, `write_buffers`), and the fzf picker (`pick`). The `rows`, `cycle` and `preview` subcommands are what fzf calls back. Standard library only, Python 3.10+.
+- `rex_goto.py`: everything but the action. Rex over the `rex` CLI (`terminal_blocks`, `scrollback`, `go_to`), agent detection (`process_agent`, `block_agent`, `resumed_id`), transcript matching and rendering (`assign_transcripts`, `render`), buffers and rows (`build`, `write_buffers`), and the fzf picker (`pick`). The `rows`, `cycle` and `preview` subcommands are what fzf calls back. Standard library only, Python 3.9+.
 - `lua/rex_goto.lua`: the Rex module. `setup(opts)` defines the action, which opens the script in a floating layer; `command_for` turns options into the script's flags (option `foo_bar` becomes `--foo-bar`) and passes the client, session and block. It runs in Rex's server Lua (Lua 5.1, gopher-lua), so it must stay plain 5.1.
 - `tests/test_rex_goto.py`: unittest. `PickTests` runs the whole picker against a fake `rex` and `fzf`; the rest are unit tests. `tests/test_lua.lua`: stubs the `rex` global and checks the action.
 
