@@ -139,15 +139,21 @@ def server_blocks(server, host):
     try:
         sessions = [s for s in api("session.list", server=server).get("sessions") or [] if s.get("session_id")]
         with concurrent.futures.ThreadPoolExecutor(min(MAX_WORKERS, 2 * len(sessions)) or 1) as pool:
-            views = [pool.submit(api, "session.view", server, session_id=s["session_id"]) for s in sessions]
-            listed = [pool.submit(api, "session.list_blocks", server, session_id=s["session_id"]) for s in sessions]
-            listings = [(view.result(), blocks.result()) for view, blocks in zip(views, listed, strict=True)]
+            pending = [
+                (
+                    session,
+                    pool.submit(api, "session.view", server, session_id=session["session_id"]),
+                    pool.submit(api, "session.list_blocks", server, session_id=session["session_id"]),
+                )
+                for session in sessions
+            ]
+            listings = [(session, view.result(), blocks.result()) for session, view, blocks in pending]
     except (RuntimeError, subprocess.SubprocessError, ValueError):
         if not server:
             raise
         return []
     found = []
-    for session, (view, blocks) in zip(sessions, listings, strict=True):
+    for session, view, blocks in listings:
         session_id = session["session_id"]
         windows = {}
         for index, window in enumerate(view.get("windows") or [], 1):

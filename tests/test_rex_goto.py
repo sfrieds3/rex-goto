@@ -100,7 +100,7 @@ class RenderTests(unittest.TestCase):
         lines = rex_goto.render("claude", records, roles)
         self.assertEqual(len(roles), len(lines))
         self.assertEqual(
-            list(zip(lines, roles, strict=True)),
+            list(zip(lines, roles)),
             [
                 ("▌ user", "user"),
                 ("fix it", "user"),
@@ -232,8 +232,8 @@ class RowTests(unittest.TestCase):
             {"id": 1, "kind": "agent", "label": "dev:1 claude", "title": "t1", "lines": ["▌ user", "hi"]},
             {"id": 2, "kind": "scroll", "label": "ops:1 scroll", "title": "t2", "lines": ["far"]},
         ]
-        for buffer, proximity in zip(buffers, (rex_goto.BLOCK, rex_goto.BLOCK, rex_goto.OTHER), strict=True):
-            buffer.update(pane=pane, proximity=proximity)
+        for buffer in buffers:
+            buffer.update(pane=pane, proximity=rex_goto.OTHER if buffer["id"] == 2 else rex_goto.BLOCK)
         self.rows = list(rex_goto.write_buffers(self.directory, buffers))
         with open(os.path.join(self.directory, "rows.tsv"), "w", encoding="utf-8") as out:
             out.writelines(row + "\n" for row in self.rows)
